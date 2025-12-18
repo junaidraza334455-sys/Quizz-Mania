@@ -3,16 +3,15 @@ import io from 'socket.io-client';
 import Papa from 'papaparse';
 import QRCode from 'react-qr-code';
 
-// !!! IMPORTANT: PUT YOUR RENDER BACKEND URL HERE !!!
-const SOCKET_URL = "https://quizz-mania.onrender.com"; 
-
-// Initialize socket outside to prevent re-connections
+// --- 1. GLOBAL CONNECTION SETUP (MUST BE AT THE TOP) ---
+// This ensures 'socket' is available to ALL components below.
+const SOCKET_URL = "https://quizz-mania-server.onrender.com"; 
 const socket = io(SOCKET_URL);
 
-// --- COMPONENTS ---
+// --- 2. COMPONENTS ---
 
-// 1. WELCOME SCREEN
-const Welcome = ({ socket, setRole, setNickname, joinRoom }) => {
+// WELCOME SCREEN
+const Welcome = ({ setRole, setNickname, joinRoom }) => {
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
 
@@ -27,23 +26,18 @@ const Welcome = ({ socket, setRole, setNickname, joinRoom }) => {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-quiz-purple text-white p-4">
       <h1 className="text-6xl font-bold mb-8 drop-shadow-lg text-center">Quiz Mania</h1>
-      
       <div className="bg-white text-gray-800 p-8 rounded-lg shadow-xl w-full max-w-md">
         <div className="mb-6 border-b pb-6">
           <h2 className="text-2xl font-bold mb-4">Join a Game</h2>
           <input 
-            type="text" 
-            placeholder="Room Code" 
+            type="text" placeholder="Room Code" 
             className="w-full p-3 border rounded mb-3 text-lg uppercase font-mono tracking-widest"
-            value={code} onChange={e => setCode(e.target.value.toUpperCase())}
-            maxLength={6}
+            value={code} onChange={e => setCode(e.target.value.toUpperCase())} maxLength={6}
           />
           <input 
-            type="text" 
-            placeholder="Nickname" 
+            type="text" placeholder="Nickname" 
             className="w-full p-3 border rounded mb-3 text-lg"
-            value={name} onChange={e => setName(e.target.value)}
-            maxLength={12}
+            value={name} onChange={e => setName(e.target.value)} maxLength={12}
           />
           <button 
             onClick={() => { if(code && name) joinRoom(code, name); }}
@@ -52,23 +46,17 @@ const Welcome = ({ socket, setRole, setNickname, joinRoom }) => {
             JOIN GAME
           </button>
         </div>
-
         <div>
           <h2 className="text-xl font-bold mb-2">Host a Game</h2>
-          <button 
-            onClick={() => setRole('HOST')}
-            className="w-full bg-gray-200 text-gray-800 p-3 rounded font-bold hover:bg-gray-300 transition"
-          >
-            Create Room
-          </button>
+          <button onClick={() => setRole('HOST')} className="w-full bg-gray-200 text-gray-800 p-3 rounded font-bold hover:bg-gray-300 transition">Create Room</button>
         </div>
       </div>
     </div>
   );
 };
 
-// 2. HOST VIEW
-const HostView = ({ socket, roomCode, setRoomCode, players, gameState, questionData, leaderboard, onStart, onNext }) => {
+// HOST VIEW
+const HostView = ({ roomCode, setRoomCode, players, gameState, questionData, leaderboard, onStart, onNext }) => {
   const [parseError, setParseError] = useState('');
   const [uploaded, setUploaded] = useState(false);
 
@@ -76,16 +64,12 @@ const HostView = ({ socket, roomCode, setRoomCode, players, gameState, questionD
     const file = e.target.files[0];
     if (file) {
       Papa.parse(file, {
-        header: true,
-        skipEmptyLines: true,
+        header: true, skipEmptyLines: true,
         complete: (results) => {
+          // Uses the global 'socket' variable
           socket.emit('create_room', results.data, (res) => {
-             if(res.error) {
-               setParseError(res.error);
-             } else {
-               setRoomCode(res.roomCode);
-               setUploaded(true);
-             }
+             if(res.error) setParseError(res.error);
+             else { setRoomCode(res.roomCode); setUploaded(true); }
           });
         },
         error: (err) => setParseError("CSV Parse Error: " + err.message)
@@ -124,7 +108,6 @@ const HostView = ({ socket, roomCode, setRoomCode, players, gameState, questionD
              </div>
           </div>
         </div>
-        
         <div className="flex-1 w-full max-w-5xl bg-white/10 rounded-xl p-6 backdrop-blur-sm">
           <div className="flex justify-between items-center border-b border-white/20 pb-4 mb-4">
             <h2 className="text-2xl font-bold">Players ({players.length})</h2>
@@ -188,8 +171,8 @@ const HostView = ({ socket, roomCode, setRoomCode, players, gameState, questionD
   return null;
 };
 
-// 3. PLAYER VIEW
-const PlayerView = ({ socket, roomCode, nickname, gameState, questionData, submitted, onSubmit, correctAnswers }) => {
+// PLAYER VIEW
+const PlayerView = ({ roomCode, nickname, gameState, questionData, submitted, onSubmit, correctAnswers }) => {
   const [timeLeft, setTimeLeft] = useState(0);
 
   useEffect(() => {
@@ -252,7 +235,7 @@ const PlayerView = ({ socket, roomCode, nickname, gameState, questionData, submi
   return <div className="min-h-screen flex items-center justify-center text-quiz-purple font-bold">Connecting...</div>;
 };
 
-// --- APP ROOT ---
+// --- 3. MAIN APP LOGIC ---
 function App() {
   const [role, setRole] = useState(null); 
   const [roomCode, setRoomCode] = useState(null);
@@ -269,38 +252,33 @@ function App() {
   const [correctAnswers, setCorrectAnswers] = useState(null);
 
   useEffect(() => {
+    // Listeners use global 'socket'
     socket.on('update_players', (list) => setPlayers(list));
-    
     socket.on('new_question', (data) => {
       setGameState('QUESTION');
       setQuestionData(data);
       setSubmittedAnswer(null); 
       setCorrectAnswers(null);
     });
-
     socket.on('question_results', (data) => {
       setGameState('LEADERBOARD');
       setLeaderboard(data.leaderboard);
       setCorrectAnswers(data.correctAnswers);
     });
-
     socket.on('game_over', (finalLeaderboard) => {
       setGameState('END');
       setLeaderboard(finalLeaderboard);
     });
-
     socket.on('player_kicked', (id) => {
       if(socket.id === id) {
         alert("You have been kicked by the host.");
         window.location.reload();
       }
     });
-
     socket.on('host_left', () => {
       alert("Host disconnected. Game over.");
       window.location.reload();
     });
-
     return () => socket.off();
   }, []);
 
@@ -325,12 +303,11 @@ function App() {
     }
   };
 
-  if (!role) return <Welcome socket={socket} setRole={setRole} setNickname={setNickname} joinRoom={joinRoom} />;
+  if (!role) return <Welcome setRole={setRole} setNickname={setNickname} joinRoom={joinRoom} />;
 
   if (role === 'HOST') {
     return (
       <HostView 
-        socket={socket} // <--- PASSING SOCKET AS PROP
         roomCode={roomCode}
         setRoomCode={setRoomCode}
         players={players}
@@ -345,7 +322,6 @@ function App() {
 
   return (
     <PlayerView 
-      socket={socket} // <--- PASSING SOCKET AS PROP
       roomCode={roomCode}
       nickname={nickname}
       gameState={gameState}
