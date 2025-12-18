@@ -3,10 +3,7 @@ import io from 'socket.io-client';
 import Papa from 'papaparse';
 import QRCode from 'react-qr-code';
 
-// Detect LAN IP automatically or use localhost
-const SOCKET_URL = "https://quizz-mania.onrender.com"; // Your Render URL
-
-const socket = io(SOCKET_URL);
+const SOCKET_URL = "https://quizz-mania.onrender.com"; 
 
 // --- COMPONENTS ---
 
