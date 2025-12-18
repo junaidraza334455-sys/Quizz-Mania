@@ -4,7 +4,7 @@ import Papa from 'papaparse';
 import QRCode from 'react-qr-code';
 
 // Detect LAN IP automatically or use localhost
-const SOCKET_URL = window.location.hostname === 'localhost' 
+const SOCKET_URL = "https://quizz-mania.onrender.com"; // Your Render URL
   ? 'http://localhost:3001' 
   : `http://${window.location.hostname}:3001`;
 
