@@ -5,23 +5,17 @@ const cors = require('cors');
 
 const app = express();
 
-// Allow Express to handle CORS requests
-app.use(cors({
-  origin: "*",
-  methods: ["GET", "POST"]
-}));
+// 1. Allow Express to handle CORS requests
+app.use(cors());
 
 const server = http.createServer(app);
 
-// Configure Socket.IO with CORS
+// 2. Configure Socket.IO with CORS
+// FIX: We removed 'credentials: true' to allow 'origin: *' to work
 const io = new Server(server, {
   cors: {
-    // We allow all origins (*) to make it easy, 
-    // but typically you'd put your Vercel URL here in production.
     origin: "*", 
-    methods: ["GET", "POST"],
-    allowedHeaders: ["my-custom-header"],
-    credentials: true
+    methods: ["GET", "POST"]
   }
 });
 
@@ -49,6 +43,7 @@ io.on('connection', (socket) => {
   console.log('User connected:', socket.id);
 
   socket.on('create_room', (quizData, callback) => {
+    // Validate
     const validation = validateQuizData(quizData);
     if (!validation.valid) {
       return callback({ error: validation.error });
@@ -215,7 +210,6 @@ io.on('connection', (socket) => {
   });
 });
 
-// --- CRITICAL FIX: USE PROCESS.ENV.PORT ---
 const PORT = process.env.PORT || 3001;
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`Server running on port ${PORT}`);
