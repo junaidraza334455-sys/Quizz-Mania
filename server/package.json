@@ -1,0 +1,14 @@
+{
+  "name": "quiz-mania-server",
+  "version": "1.0.0",
+  "description": "Backend for Quiz Mania",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.22.1",
+    "socket.io": "^4.8.1"
+  }
+}
